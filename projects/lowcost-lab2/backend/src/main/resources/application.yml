@@ -1,0 +1,48 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: lowcost
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/lowcost_lab2
+    username: lowcost_user
+    password: lowcost_pass
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+app:
+  jwt:
+    secret: "super_secret_key_for_lab2_change_me_123456789"
+    expiration: 86400000
+
+  cors:
+    allowed-origins: http://localhost:5173
+
+pricing:
+  baggage:
+    price: 1200.00
+  priority:
+    price: 450.00
+  occupancy:
+    threshold1: 0.60
+    multiplier1: 1.12
+    threshold2: 0.80
+    multiplier2: 1.25
+  departure:
+    days-threshold1: 7
+    multiplier1: 1.15
+    days-threshold2: 2
+    multiplier2: 1.30

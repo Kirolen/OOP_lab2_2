@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-seed-flights
+      author: oai
+      changes:
+        - insert:
+            tableName: flights
+            columns:
+              - column: { name: flight_number, value: "WZ101" }
+              - column: { name: departure_airport, value: "Kyiv" }
+              - column: { name: arrival_airport, value: "Warsaw" }
+              - column: { name: departure_time, valueDate: "2026-05-15T08:00:00" }
+              - column: { name: arrival_time, valueDate: "2026-05-15T10:00:00" }
+              - column: { name: base_price, valueNumeric: 900.00 }
+              - column: { name: current_price, valueNumeric: 900.00 }
+              - column: { name: total_seats, valueNumeric: 180 }
+              - column: { name: available_seats, valueNumeric: 120 }
+              - column: { name: status, value: "SCHEDULED" }
+
+        - insert:
+            tableName: flights
+            columns:
+              - column: { name: flight_number, value: "WZ102" }
+              - column: { name: departure_airport, value: "Kyiv" }
+              - column: { name: arrival_airport, value: "Berlin" }
+              - column: { name: departure_time, valueDate: "2026-05-16T07:30:00" }
+              - column: { name: arrival_time, valueDate: "2026-05-16T10:10:00" }
+              - column: { name: base_price, valueNumeric: 1100.00 }
+              - column: { name: current_price, valueNumeric: 1232.00 }
+              - column: { name: total_seats, valueNumeric: 180 }
+              - column: { name: available_seats, valueNumeric: 60 }
+              - column: { name: status, value: "SCHEDULED" }
