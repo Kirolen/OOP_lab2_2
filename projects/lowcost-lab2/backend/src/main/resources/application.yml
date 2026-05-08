@@ -36,13 +36,10 @@ pricing:
     price: 1200.00
   priority:
     price: 450.00
+
   occupancy:
-    threshold1: 0.60
-    multiplier1: 1.12
-    threshold2: 0.80
-    multiplier2: 1.25
+    max-surcharge: 0.45
+
   departure:
-    days-threshold1: 7
-    multiplier1: 1.15
-    days-threshold2: 2
-    multiplier2: 1.30
+    window-days: 30
+    max-surcharge: 0.35

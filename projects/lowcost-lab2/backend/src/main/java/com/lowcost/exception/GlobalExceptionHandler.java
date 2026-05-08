@@ -3,6 +3,7 @@ package com.lowcost.exception;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -17,8 +18,8 @@ import java.util.List;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ApiErrorResponse handleValidationException(MethodArgumentNotValidException ex,
-                                                      HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleValidationException(MethodArgumentNotValidException ex,
+                                                                      HttpServletRequest request) {
         List<String> details = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
@@ -34,8 +35,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ApiErrorResponse handleConstraintViolationException(ConstraintViolationException ex,
-                                                               HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleConstraintViolationException(ConstraintViolationException ex,
+                                                                               HttpServletRequest request) {
         List<String> details = ex.getConstraintViolations()
                 .stream()
                 .map(violation -> violation.getPropertyPath() + ": " + violation.getMessage())
@@ -50,8 +51,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ApiErrorResponse handleHttpMessageNotReadableException(HttpMessageNotReadableException ex,
-                                                                  HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleHttpMessageNotReadableException(HttpMessageNotReadableException ex,
+                                                                                  HttpServletRequest request) {
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
                 "Invalid request body",
@@ -61,8 +62,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ApiErrorResponse handleAccessDeniedException(AccessDeniedException ex,
-                                                        HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleAccessDeniedException(AccessDeniedException ex,
+                                                                        HttpServletRequest request) {
         return buildResponse(
                 HttpStatus.FORBIDDEN,
                 "Access denied",
@@ -72,8 +73,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ApiErrorResponse handleIllegalArgumentException(IllegalArgumentException ex,
-                                                           HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex,
+                                                                           HttpServletRequest request) {
         HttpStatus status = "Access denied".equalsIgnoreCase(ex.getMessage())
                 ? HttpStatus.FORBIDDEN
                 : HttpStatus.BAD_REQUEST;
@@ -87,8 +88,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ApiErrorResponse handleGenericException(Exception ex,
-                                                   HttpServletRequest request) {
+    public ResponseEntity<ApiErrorResponse> handleGenericException(Exception ex,
+                                                                   HttpServletRequest request) {
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Internal server error",
@@ -97,11 +98,11 @@ public class GlobalExceptionHandler {
         );
     }
 
-    private ApiErrorResponse buildResponse(HttpStatus status,
-                                           String message,
-                                           List<String> details,
-                                           String path) {
-        return ApiErrorResponse.builder()
+    private ResponseEntity<ApiErrorResponse> buildResponse(HttpStatus status,
+                                                           String message,
+                                                           List<String> details,
+                                                           String path) {
+        ApiErrorResponse response = ApiErrorResponse.builder()
                 .timestamp(LocalDateTime.now())
                 .status(status.value())
                 .error(status.getReasonPhrase())
@@ -109,6 +110,8 @@ public class GlobalExceptionHandler {
                 .details(details)
                 .path(path)
                 .build();
+
+        return ResponseEntity.status(status).body(response);
     }
 
     private String formatFieldError(FieldError error) {

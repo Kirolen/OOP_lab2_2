@@ -6,15 +6,18 @@ import com.lowcost.dto.flight.FlightPricePreviewDto;
 import com.lowcost.entity.BookingEntity;
 import com.lowcost.entity.FlightEntity;
 import com.lowcost.entity.PaymentEntity;
+import com.lowcost.entity.PriceHistoryEntity;
 import com.lowcost.entity.UserEntity;
 import com.lowcost.repository.BookingRepository;
 import com.lowcost.repository.FlightRepository;
 import com.lowcost.repository.PaymentRepository;
+import com.lowcost.repository.PriceHistoryRepository;
 import com.lowcost.repository.UserRepository;
 import com.lowcost.util.BookingReferenceGenerator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,17 +28,20 @@ public class BookingService {
     private final FlightRepository flightRepository;
     private final PaymentRepository paymentRepository;
     private final UserRepository userRepository;
+    private final PriceHistoryRepository priceHistoryRepository;
     private final PricingService pricingService;
 
     public BookingService(BookingRepository bookingRepository,
                           FlightRepository flightRepository,
                           PaymentRepository paymentRepository,
                           UserRepository userRepository,
+                          PriceHistoryRepository priceHistoryRepository,
                           PricingService pricingService) {
         this.bookingRepository = bookingRepository;
         this.flightRepository = flightRepository;
         this.paymentRepository = paymentRepository;
         this.userRepository = userRepository;
+        this.priceHistoryRepository = priceHistoryRepository;
         this.pricingService = pricingService;
     }
 
@@ -55,8 +61,26 @@ public class BookingService {
                 request.getHasPriorityBoarding()
         );
 
+        BigDecimal oldPrice = pricingService.calculateCurrentTicketPrice(flight);
+
         flight.setAvailableSeats(flight.getAvailableSeats() - 1);
+
+        BigDecimal newPrice = pricingService.calculateCurrentTicketPrice(flight);
+        flight.setCurrentPrice(newPrice);
+
         flightRepository.save(flight);
+
+        if (oldPrice.compareTo(newPrice) != 0) {
+            PriceHistoryEntity priceHistory = PriceHistoryEntity.builder()
+                    .flight(flight)
+                    .oldPrice(oldPrice)
+                    .newPrice(newPrice)
+                    .reason("Automatic repricing after booking")
+                    .createdAt(LocalDateTime.now())
+                    .build();
+
+            priceHistoryRepository.save(priceHistory);
+        }
 
         BookingEntity booking = BookingEntity.builder()
                 .bookingReference(BookingReferenceGenerator.generate())

@@ -1,0 +1,1 @@
+TRUNCATE TABLE price_history, payments, bookings, flights, users RESTART IDENTITY CASCADE;

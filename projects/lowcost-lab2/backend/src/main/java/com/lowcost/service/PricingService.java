@@ -19,37 +19,25 @@ public class PricingService {
     @Value("${pricing.priority.price}")
     private BigDecimal priorityPrice;
 
-    @Value("${pricing.occupancy.threshold1}")
-    private double occupancyThreshold1;
+    @Value("${pricing.occupancy.max-surcharge}")
+    private double occupancyMaxSurcharge;
 
-    @Value("${pricing.occupancy.multiplier1}")
-    private double occupancyMultiplier1;
+    @Value("${pricing.departure.window-days}")
+    private long departureWindowDays;
 
-    @Value("${pricing.occupancy.threshold2}")
-    private double occupancyThreshold2;
-
-    @Value("${pricing.occupancy.multiplier2}")
-    private double occupancyMultiplier2;
-
-    @Value("${pricing.departure.days-threshold1}")
-    private long departureDaysThreshold1;
-
-    @Value("${pricing.departure.multiplier1}")
-    private double departureMultiplier1;
-
-    @Value("${pricing.departure.days-threshold2}")
-    private long departureDaysThreshold2;
-
-    @Value("${pricing.departure.multiplier2}")
-    private double departureMultiplier2;
+    @Value("${pricing.departure.max-surcharge}")
+    private double departureMaxSurcharge;
 
     public BigDecimal calculateCurrentTicketPrice(FlightEntity flight) {
-        BigDecimal price = flight.getBasePrice() != null ? flight.getBasePrice() : BigDecimal.ZERO;
+        BigDecimal base = flight.getBasePrice() != null ? flight.getBasePrice() : BigDecimal.ZERO;
 
-        price = applyOccupancyPricing(flight, price);
-        price = applyDeparturePricing(flight, price);
+        double occupancySurcharge = calculateOccupancySurcharge(flight);
+        double departureSurcharge = calculateDepartureSurcharge(flight);
 
-        return price.setScale(2, RoundingMode.HALF_UP);
+        double multiplier = 1.0 + occupancySurcharge + departureSurcharge;
+
+        return base.multiply(BigDecimal.valueOf(multiplier))
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     public FlightPricePreviewDto previewTotalPrice(FlightEntity flight,
@@ -83,40 +71,36 @@ public class PricingService {
                 .build();
     }
 
-    private BigDecimal applyOccupancyPricing(FlightEntity flight, BigDecimal currentPrice) {
+    private double calculateOccupancySurcharge(FlightEntity flight) {
         if (flight.getTotalSeats() == null || flight.getTotalSeats() <= 0 || flight.getAvailableSeats() == null) {
-            return currentPrice;
+            return 0.0;
         }
 
         double occupiedRatio =
                 (double) (flight.getTotalSeats() - flight.getAvailableSeats()) / flight.getTotalSeats();
 
-        if (occupiedRatio >= occupancyThreshold2) {
-            return currentPrice.multiply(BigDecimal.valueOf(occupancyMultiplier2));
+        if (occupiedRatio < 0) {
+            return 0.0;
         }
 
-        if (occupiedRatio >= occupancyThreshold1) {
-            return currentPrice.multiply(BigDecimal.valueOf(occupancyMultiplier1));
-        }
-
-        return currentPrice;
+        return Math.min(occupancyMaxSurcharge, occupiedRatio * occupancyMaxSurcharge);
     }
 
-    private BigDecimal applyDeparturePricing(FlightEntity flight, BigDecimal currentPrice) {
+    private double calculateDepartureSurcharge(FlightEntity flight) {
         if (flight.getDepartureTime() == null) {
-            return currentPrice;
+            return 0.0;
         }
 
-        long daysUntilDeparture = Duration.between(LocalDateTime.now(), flight.getDepartureTime()).toDays();
+        long daysUntilDeparture = Math.max(
+                Duration.between(LocalDateTime.now(), flight.getDepartureTime()).toDays(),
+                0
+        );
 
-        if (daysUntilDeparture <= departureDaysThreshold2) {
-            return currentPrice.multiply(BigDecimal.valueOf(departureMultiplier2));
+        if (daysUntilDeparture >= departureWindowDays) {
+            return 0.0;
         }
 
-        if (daysUntilDeparture <= departureDaysThreshold1) {
-            return currentPrice.multiply(BigDecimal.valueOf(departureMultiplier1));
-        }
-
-        return currentPrice;
+        double ratio = (double) (departureWindowDays - daysUntilDeparture) / departureWindowDays;
+        return Math.min(departureMaxSurcharge, ratio * departureMaxSurcharge);
     }
 }
